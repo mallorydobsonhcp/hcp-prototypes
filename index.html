@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prototype: Editing Active Service Plans</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #0e6fbe;
+      --primary-dark: #0d47a1;
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --text: #212121;
+      --muted: #616161;
+      --border: #e0e0e0;
+      --success: #00a344;
+      --warning: #bf8600;
+      --error: #d81b60;
+      --shadow: 0 0 12px 2px rgba(0,0,0,0.1);
+      --font: 'Inter', -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font); background: #e8edf2; color: var(--text); font-size: 14px; min-height: 100vh; }
+
+    /* ─── Prototype Controls Bar ─── */
+    .proto-bar {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 0 24px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      position: sticky;
+      top: 0;
+      z-index: 200;
+    }
+    .proto-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(255,255,255,0.5);
+      white-space: nowrap;
+    }
+    .proto-divider { width: 1px; height: 20px; background: rgba(255,255,255,0.15); }
+    .proto-instruction {
+      font-size: 12px;
+      color: rgba(255,255,255,0.4);
+      flex: 1;
+    }
+    .opt-tabs { display: flex; gap: 6px; }
+    .opt-tab {
+      padding: 6px 14px;
+      border-radius: 200px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid rgba(255,255,255,0.15);
+      color: rgba(255,255,255,0.6);
+      background: transparent;
+      font-family: var(--font);
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .opt-tab:hover { border-color: rgba(255,255,255,0.4); color: white; }
+    .opt-tab.active { background: var(--primary); border-color: var(--primary); color: white; }
+    .opt-effort {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 200px;
+      background: rgba(255,255,255,0.15);
+    }
+    .opt-tab.active .opt-effort { background: rgba(255,255,255,0.25); }
+
+    /* ─── App Shell ─── */
+    .app-shell {
+      max-width: 1100px;
+      margin: 24px auto;
+      background: var(--bg);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 40px rgba(0,0,0,0.2);
+      min-height: 700px;
+    }
+
+    /* ─── HCP Nav Bar ─── */
+    .hcp-nav {
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      gap: 6px;
+    }
+    .hcp-logo {
+      width: 28px; height: 28px;
+      background: var(--primary);
+      border-radius: 5px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: 800; font-size: 10px;
+      flex-shrink: 0; margin-right: 4px;
+    }
+    .hcp-nav-links { display: flex; gap: 2px; flex: 1; overflow: hidden; }
+    .hcp-nav-link {
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: default;
+    }
+    .hcp-nav-link.active-nav { color: var(--primary); font-weight: 600; background: rgba(14,111,190,0.07); }
+    .hcp-nav-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .hcp-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--primary); color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700;
+    }
+    .hcp-new-btn {
+      padding: 6px 14px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 200px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: default;
+    }
+
+    /* ─── Sub Nav ─── */
+    .sub-nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      display: flex;
+      gap: 0;
+    }
+    .sub-tab {
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: default;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      white-space: nowrap;
+    }
+    .sub-tab.active-tab { color: var(--primary); font-weight: 600; border-bottom-color: var(--primary); }
+
+    /* ─── Content Area ─── */
+    .content {
+      padding: 32px 36px 60px;
+      background: var(--bg);
+      min-height: 600px;
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ─── Page Header ─── */
+    .page-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--primary);
+      margin-bottom: 20px;
+      cursor: pointer;
+    }
+    .page-back:hover { text-decoration: underline; }
+    .page-hd {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      gap: 16px;
+    }
+    .page-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .page-title { font-size: 20px; font-weight: 700; line-height: 1.2; }
+    .page-subtitle { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    /* ─── Badges ─── */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 3px 10px; border-radius: 200px;
+      font-size: 12px; font-weight: 600;
+    }
+    .badge-active { background: #e6f4ec; color: var(--success); }
+    .badge-m { background: #e8f5e9; color: #2e7d32; }
+    .badge-l { background: #fff8e1; color: var(--warning); }
+    .badge-xl { background: #fce4ec; color: var(--error); }
+    .badge-rec { background: rgba(14,111,190,0.1); color: var(--primary); }
+
+    /* ─── Buttons ─── */
+    .btn {
+      padding: 10px 20px; border-radius: 200px;
+      font-size: 13.5px; font-weight: 600;
+      cursor: pointer; border: none;
+      font-family: var(--font);
+      transition: background 0.15s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+    .btn-outline:hover { background: rgba(14,111,190,0.04); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1.5px solid var(--border); }
+    .btn-ghost:hover { background: #f5f5f5; }
+    .btn-sm { padding: 7px 14px; font-size: 12.5px; }
+
+    /* ─── Cards ─── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 12px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); margin-bottom: 16px;
+    }
+
+    /* ─── Info Grid ─── */
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .info-item { }
+    .info-label { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
+    .info-value { font-size: 14px; font-weight: 500; color: var(--text); }
+    .info-value.large { font-size: 18px; font-weight: 700; }
+    .info-value.primary { color: var(--primary); }
+
+    /* ─── Equipment List ─── */
+    .equip-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 0; border-bottom: 1px solid #f5f5f5; gap: 12px;
+    }
+    .equip-item:last-child { border-bottom: none; }
+    .equip-icon {
+      width: 32px; height: 32px; border-radius: 6px;
+      background: #f0f7ff; color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .equip-name { font-size: 13.5px; font-weight: 500; }
+    .equip-model { font-size: 12px; color: var(--muted); margin-top: 1px; }
+    .equip-remove {
+      font-size: 12px; color: var(--error); font-weight: 600;
+      cursor: pointer; padding: 4px 8px; border-radius: 4px;
+    }
+    .equip-remove:hover { background: #fff5f8; }
+    .add-equip {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 12px; font-size: 13px; font-weight: 600;
+      color: var(--primary); cursor: pointer;
+    }
+
+    /* ─── Form Elements ─── */
+    .form-section { margin-bottom: 24px; }
+    .form-section-title {
+      font-size: 13px; font-weight: 700; color: var(--text);
+      padding-bottom: 10px; margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .form-row.full { grid-template-columns: 1fr; }
+    .form-row.third { grid-template-columns: 1fr 1fr 1fr; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-label { font-size: 12px; font-weight: 600; color: var(--text); }
+    .form-label .optional { font-weight: 400; color: var(--muted); }
+    .form-input {
+      height: 40px; border: 1px solid var(--border); border-radius: 8px;
+      padding: 0 12px; font-size: 14px; font-family: var(--font);
+      color: var(--text); background: var(--surface);
+      transition: border-color 0.15s;
+      outline: none;
+    }
+    .form-input:focus { border-color: var(--primary); border-width: 2px; }
+    .form-textarea {
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; font-size: 14px; font-family: var(--font);
+      color: var(--text); background: var(--surface); resize: vertical;
+      min-height: 80px; outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-textarea:focus { border-color: var(--primary); border-width: 2px; }
+
+    /* Locked field */
+    .form-input.locked {
+      background: #f7f7f7; color: var(--muted);
+      border-color: #ebebeb; cursor: not-allowed;
+    }
+    .locked-row { display: flex; align-items: center; gap: 8px; }
+    .lock-icon { font-size: 13px; color: #bdbdbd; }
+    .lock-notice {
+      background: #fffbf0;
+      border: 1px solid rgba(191,134,0,0.25);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .lock-notice-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .lock-notice-text { font-size: 13px; line-height: 1.5; color: var(--text); }
+    .lock-notice-text strong { font-weight: 600; }
+
+    /* ─── Effective Date Selector ─── */
+    .eff-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+    .eff-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .eff-sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+    .radio-opt {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 14px 16px; border-radius: 8px; cursor: pointer;
+      border: 1.5px solid var(--border); margin-bottom: 10px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .radio-opt.selected { border-color: var(--primary); background: rgba(14,111,190,0.04); }
+    .radio-circle {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 1.5px solid var(--border); flex-shrink: 0; margin-top: 1px;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.15s;
+    }
+    .radio-opt.selected .radio-circle { border-color: var(--primary); border-width: 5px; }
+    .radio-label { font-size: 14px; font-weight: 600; }
+    .radio-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* ─── Notification Composer ─── */
+    .notify-header {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 20px;
+    }
+    .notify-avatar {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white; display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 700; flex-shrink: 0;
+    }
+    .notify-customer-name { font-size: 16px; font-weight: 700; }
+    .notify-customer-email { font-size: 13px; color: var(--muted); }
+    .change-summary {
+      background: #f0f7ff;
+      border: 1px solid rgba(14,111,190,0.2);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-size: 13.5px;
+    }
+    .change-summary-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--primary); margin-bottom: 8px;
+    }
+    .change-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .change-field { font-weight: 600; color: var(--text); }
+    .change-arrow { color: var(--muted); font-size: 12px; }
+    .change-old { color: var(--muted); text-decoration: line-through; }
+    .change-new { color: var(--success); font-weight: 600; }
+    .email-composer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .email-header { padding: 16px 20px; border-bottom: 1px solid var(--border); background: #fafafa; }
+    .email-field { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .email-field:last-child { margin-bottom: 0; }
+    .email-field-label { font-size: 12px; font-weight: 700; color: var(--muted); width: 44px; flex-shrink: 0; }
+    .email-field-value { font-size: 13.5px; color: var(--text); }
+    .email-body { padding: 0; }
+    .email-textarea {
+      width: 100%; border: none; outline: none; resize: none;
+      font-family: var(--font); font-size: 13.5px; line-height: 1.75;
+      color: var(--text); padding: 18px 20px; min-height: 200px;
+      background: var(--surface);
+    }
+    .notify-actions { display: flex; align-items: center; gap: 10px; }
+    .skip-text {
+      font-size: 13px; color: var(--muted); font-weight: 500;
+      cursor: pointer; padding: 10px 4px;
+    }
+    .skip-text:hover { color: var(--text); }
+
+    /* ─── Success State ─── */
+    .success-banner {
+      background: #e8f5ec;
+      border: 1px solid rgba(0,163,68,0.25);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .success-icon { font-size: 20px; }
+    .success-title { font-size: 14px; font-weight: 700; color: var(--success); }
+    .success-sub { font-size: 13px; color: var(--text); margin-top: 2px; }
+
+    /* ─── Notification sent banner ─── */
+    .notif-sent-banner {
+      background: rgba(14,111,190,0.06);
+      border: 1px solid rgba(14,111,190,0.2);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    /* ─── Plan detail specifics ─── */
+    .detail-two-col { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+    .activity-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid #f5f5f5;
+      font-size: 13px;
+    }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      flex-shrink: 0; margin-top: 4px;
+    }
+    .activity-text { color: var(--text); line-height: 1.4; }
+    .activity-date { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+    /* ─── Form action row ─── */
+    .form-actions {
+      display: flex; align-items: center; gap: 12px;
+      padding-top: 24px; margin-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ─── Option context banner ─── */
+    .opt-context {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 16px; border-radius: 8px; margin-bottom: 24px;
+      font-size: 13px;
+    }
+    .opt-context-1 { background: #e8f5e9; border: 1px solid rgba(46,125,50,0.2); color: #2e7d32; }
+    .opt-context-2 { background: #fff8e1; border: 1px solid rgba(191,134,0,0.2); color: var(--warning); }
+    .opt-context-3 { background: rgba(14,111,190,0.06); border: 1px solid rgba(14,111,190,0.2); color: var(--primary); }
+    .opt-context strong { font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<!-- ─── Prototype Controls ─── -->
+<div class="proto-bar">
+  <span class="proto-label">Prototype</span>
+  <div class="proto-divider"></div>
+  <span class="proto-instruction">Switch between options to compare the editing experience</span>
+  <div class="opt-tabs">
+    <button class="opt-tab active" onclick="setOption(1)">
+      Option 1 — Admin Corrections <span class="opt-effort">M · 20 pts</span>
+    </button>
+    <button class="opt-tab" onclick="setOption(2)">
+      Option 2 — Full Edit <span class="opt-effort">L · 40 pts</span>
+    </button>
+    <button class="opt-tab" onclick="setOption(3)">
+      Option 3 — Full Edit + Notify <span class="opt-effort">XL · 80 pts</span>
+    </button>
+  </div>
+</div>
+
+<!-- ─── Simulated App ─── -->
+<div class="app-shell">
+
+  <!-- HCP Nav -->
+  <div class="hcp-nav">
+    <div class="hcp-logo">HCP</div>
+    <div class="hcp-nav-links">
+      <div class="hcp-nav-link">Home</div>
+      <div class="hcp-nav-link">Schedule</div>
+      <div class="hcp-nav-link">Customers</div>
+      <div class="hcp-nav-link active-nav">Service Plans</div>
+      <div class="hcp-nav-link">My Money</div>
+      <div class="hcp-nav-link">Reporting</div>
+    </div>
+    <div class="hcp-nav-right">
+      <button class="hcp-new-btn">+ New</button>
+      <div class="hcp-avatar">MD</div>
+    </div>
+  </div>
+
+  <!-- Sub Nav -->
+  <div class="sub-nav">
+    <div class="sub-tab">Dashboard</div>
+    <div class="sub-tab">Templates</div>
+    <div class="sub-tab active-tab">Active Plans</div>
+    <div class="sub-tab">Analytics</div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+
+    <!-- ══════════════ VIEW: Plan Detail (shared) ══════════════ -->
+    <div class="screen active" id="screen-view">
+
+      <div class="page-back" onclick="void(0)">← Active Plans</div>
+
+      <div class="page-hd">
+        <div>
+          <div class="page-title-row">
+            <div class="page-title">Annual HVAC Maintenance Plan</div>
+            <span class="badge badge-active">● Active</span>
+          </div>
+          <div class="page-subtitle">Sarah Johnson · Account #C-4821 · Started March 1, 2025</div>
+        </div>
+        <button class="btn btn-primary" onclick="goEdit()">Edit Plan</button>
+      </div>
+
+      <div class="detail-two-col">
+
+        <!-- Left column -->
+        <div>
+          <div class="card">
+            <div class="card-title">Plan Details</div>
+            <div class="info-grid" style="grid-template-columns: 1fr 1fr;">
+              <div class="info-item">
+                <div class="info-label">Annual Price</div>
+                <div class="info-value large">$299.00</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Payment</div>
+                <div class="info-value">Annually</div>
+              </div>
+              <div class="info-item" style="margin-top:12px;">
+                <div class="info-label">Visits / Year</div>
+                <div class="info-value">2 visits</div>
+              </div>
+              <div class="info-item" style="margin-top:12px;">
+                <div class="info-label">Tax Rate</div>
+                <div class="info-value">8.5%</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Equipment Covered</div>
+            <div class="equip-item">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="equip-icon">❄️</div>
+                <div>
+                  <div class="equip-name">2-ton Carrier AC Unit</div>
+                  <div class="equip-model">Model: 24ACC536A003</div>
+                </div>
+              </div>
+            </div>
+            <div class="equip-item">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="equip-icon">🔥</div>
+                <div>
+                  <div class="equip-name">Carrier 80% AFUE Gas Furnace</div>
+                  <div class="equip-model">Model: 59SC5B060V17--14</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right column -->
+        <div>
+          <div class="card">
+            <div class="card-title">Customer</div>
+            <div class="info-item" style="margin-bottom:10px;">
+              <div class="info-label">Name</div>
+              <div class="info-value primary">Sarah Johnson</div>
+            </div>
+            <div class="info-item" style="margin-bottom:10px;">
+              <div class="info-label">Email</div>
+              <div class="info-value">sarah@example.com</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Phone</div>
+              <div class="info-value">(555) 234-5678</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Schedule</div>
+            <div class="info-item" style="margin-bottom:10px;">
+              <div class="info-label">Next Visit</div>
+              <div class="info-value">April 15, 2025</div>
+              <div class="info-label" style="margin-top:2px;font-size:11px;">Spring AC Tune-Up</div>
+            </div>
+            <div class="info-item" style="margin-bottom:10px;">
+              <div class="info-label">Next Billing</div>
+              <div class="info-value">March 1, 2026</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Plan Ends</div>
+              <div class="info-value">February 28, 2026</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Recent Activity</div>
+            <div class="activity-item">
+              <div class="activity-dot" style="background:var(--success);"></div>
+              <div>
+                <div class="activity-text">Plan activated</div>
+                <div class="activity-date">March 1, 2025</div>
+              </div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot" style="background:var(--primary);"></div>
+              <div>
+                <div class="activity-text">Payment received — $299.00</div>
+                <div class="activity-date">March 1, 2025</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /screen-view -->
+
+
+    <!-- ══════════════ EDIT: Option 1 — Admin Corrections ══════════════ -->
+    <div class="screen" id="screen-edit-1">
+
+      <div class="page-back" onclick="showScreen('view')">← Plan Details</div>
+      <div class="page-hd">
+        <div>
+          <div class="page-title">Edit Plan Details</div>
+          <div class="page-subtitle">Annual HVAC Maintenance Plan · Sarah Johnson</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="showScreen('view')">Cancel</button>
+      </div>
+
+      <div class="opt-context opt-context-1">
+        <strong>Option 1:</strong> Non-financial fields only. Price, payment terms, and tax rate are locked on active plans.
+      </div>
+
+      <div class="card">
+
+        <div class="form-section">
+          <div class="form-section-title">Plan Information</div>
+          <div class="form-row full">
+            <div class="form-group">
+              <label class="form-label">Plan Name</label>
+              <input class="form-input" type="text" value="Annual HVAC Maintenance Plan" />
+            </div>
+          </div>
+          <div class="form-row full">
+            <div class="form-group">
+              <label class="form-label">Description <span class="optional">(optional)</span></label>
+              <textarea class="form-textarea">Comprehensive annual maintenance for heating and cooling systems, including spring AC tune-up and fall furnace inspection.</textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Financial Terms</div>
+          <div class="lock-notice">
+            <span class="lock-notice-icon">🔒</span>
+            <div class="lock-notice-text">
+              <strong>Financial fields are locked on active plans.</strong> Price, payment frequency, and tax rate cannot be edited while a plan is active. To change financial terms, cancel this plan and create a new one.
+            </div>
+          </div>
+          <div class="form-row third">
+            <div class="form-group">
+              <label class="form-label">Annual Price</label>
+              <div class="locked-row">
+                <input class="form-input locked" type="text" value="$299.00" disabled />
+                <span class="lock-icon">🔒</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Payment Frequency</label>
+              <div class="locked-row">
+                <input class="form-input locked" type="text" value="Annually" disabled />
+                <span class="lock-icon">🔒</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tax Rate</label>
+              <div class="locked-row">
+                <input class="form-input locked" type="text" value="8.5%" disabled />
+                <span class="lock-icon">🔒</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Equipment Covered</div>
+          <div class="equip-item">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;">
+              <div class="equip-icon">❄️</div>
+              <div>
+                <div class="equip-name">2-ton Carrier AC Unit</div>
+                <div class="equip-model">Model: 24ACC536A003</div>
+              </div>
+            </div>
+            <span class="equip-remove">Remove</span>
+          </div>
+          <div class="equip-item">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;">
+              <div class="equip-icon">🔥</div>
+              <div>
+                <div class="equip-name">Carrier 80% AFUE Gas Furnace</div>
+                <div class="equip-model">Model: 59SC5B060V17--14</div>
+              </div>
+            </div>
+            <span class="equip-remove">Remove</span>
+          </div>
+          <div class="equip-item" style="background:rgba(14,111,190,0.04); border-radius:6px; padding: 10px; border-bottom: none; margin-top:4px;">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;">
+              <div class="equip-icon" style="background:#e8f4ff;">💧</div>
+              <div>
+                <div class="equip-name" style="color:var(--primary);">Aprilaire 500 Whole-Home Humidifier</div>
+                <div class="equip-model" style="color:var(--primary);opacity:0.8;">Model: 500M · Added</div>
+              </div>
+            </div>
+            <span class="equip-remove">Remove</span>
+          </div>
+          <div class="add-equip">
+            <span>+</span> Add equipment
+          </div>
+        </div>
+
+        <div class="form-section" style="margin-bottom:0;">
+          <div class="form-section-title">Plan Dates</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Start Date</label>
+              <input class="form-input" type="text" value="March 1, 2025" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">End Date</label>
+              <input class="form-input" type="text" value="February 28, 2026" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="showScreen('success')">Save Changes</button>
+          <button class="btn btn-ghost" onclick="showScreen('view')">Cancel</button>
+        </div>
+
+      </div>
+    </div><!-- /screen-edit-1 -->
+
+
+    <!-- ══════════════ EDIT: Option 2 — Full Edit + Effective Date ══════════════ -->
+    <div class="screen" id="screen-edit-2">
+
+      <div class="page-back" onclick="showScreen('view')">← Plan Details</div>
+      <div class="page-hd">
+        <div>
+          <div class="page-title">Edit Plan</div>
+          <div class="page-subtitle">Annual HVAC Maintenance Plan · Sarah Johnson</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="showScreen('view')">Cancel</button>
+      </div>
+
+      <div class="opt-context opt-context-2">
+        <strong>Option 2:</strong> All fields editable. You control when changes take effect.
+      </div>
+
+      <div class="card">
+
+        <div class="form-section">
+          <div class="form-section-title">Plan Information</div>
+          <div class="form-row full">
+            <div class="form-group">
+              <label class="form-label">Plan Name</label>
+              <input class="form-input" type="text" value="Annual HVAC Maintenance Plan" />
+            </div>
+          </div>
+          <div class="form-row full">
+            <div class="form-group">
+              <label class="form-label">Description <span class="optional">(optional)</span></label>
+              <textarea class="form-textarea">Comprehensive annual maintenance for heating and cooling systems, including spring AC tune-up and fall furnace inspection.</textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Financial Terms</div>
+          <div class="form-row third">
+            <div class="form-group">
+              <label class="form-label">Annual Price</label>
+              <input class="form-input" type="text" value="$349.00" style="border-color: var(--primary); border-width: 2px; color: var(--primary); font-weight: 600;" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Payment Frequency</label>
+              <input class="form-input" type="text" value="Annually" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tax Rate</label>
+              <input class="form-input" type="text" value="8.5%" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Equipment Covered</div>
+          <div class="equip-item">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;">
+              <div class="equip-icon">❄️</div>
+              <div>
+                <div class="equip-name">2-ton Carrier AC Unit</div>
+                <div class="equip-model">Model: 24ACC536A003</div>
+              </div>
+            </div>
+            <span class="equip-remove">Remove</span>
+          </div>
+          <div class="equip-item">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;">
+              <div class="equip-icon">🔥</div>
+              <div>
+                <div class="equip-name">Carrier 80% AFUE Gas Furnace</div>
+                <div class="equip-model">Model: 59SC5B060V17--14</div>
+              </div>
+            </div>
+            <span class="equip-remove">Remove</span>
+          </div>
+          <div class="add-equip">+ Add equipment</div>
+        </div>
+
+        <div class="form-section" style="margin-bottom:0;">
+          <div class="form-section-title">Plan Dates</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Start Date</label>
+              <input class="form-input" type="text" value="March 1, 2025" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">End Date</label>
+              <input class="form-input" type="text" value="February 28, 2026" />
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Effective Date -->
+      <div class="eff-card">
+        <div class="eff-title">When should this change take effect?</div>
+        <div class="eff-sub">This plan includes a price change from $299.00 → $349.00/year.</div>
+        <div class="radio-opt" onclick="selectRadio('r2-now', 'r2-next')">
+          <div class="radio-circle" id="r2-now"></div>
+          <div>
+            <div class="radio-label">Immediately</div>
+            <div class="radio-sub">Takes effect today. Pro-rating applied if mid-billing cycle.</div>
+          </div>
+        </div>
+        <div class="radio-opt selected" onclick="selectRadio('r2-next', 'r2-now')">
+          <div class="radio-circle" id="r2-next" style="border-color: var(--primary); border-width: 5px;"></div>
+          <div>
+            <div class="radio-label">At next billing cycle</div>
+            <div class="radio-sub">Takes effect March 1, 2026. No change to current billing period.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions" style="border-top: none; padding-top: 0;">
+        <button class="btn btn-primary" onclick="showScreen('success')">Save Changes</button>
+        <button class="btn btn-ghost" onclick="showScreen('view')">Cancel</button>
+      </div>
+
+    </div><!-- /screen-edit-2 -->
+
+
+    <!-- ══════════════ EDIT: Option 3 — Full Edit + Notify ══════════════ -->
+    <div class="screen" id="screen-edit-3">
+
+      <div class="page-back" onclick="showScreen('view')">← Plan Details</div>
+      <div class="page-hd">
+        <div>
+          <div class="page-title">Edit Plan</div>
+          <div class="page-subtitle">Annual HVAC Maintenance Plan · Sarah Johnson</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="showScreen('view')">Cancel</button>
+      </div>
+
+      <div class="opt-context opt-context-3">
+        <strong>Option 3:</strong> All fields editable. After saving, you can notify Sarah about any material changes.
+      </div>
+
+      <div class="card">
+
+        <div class="form-section">
+          <div class="form-section-title">Plan Information</div>
+          <div class="form-row full">
+            <div class="form-group">
+              <label class="form-label">Plan Name</label>
+              <input class="form-input" type="text" value="Annual HVAC Maintenance Plan" />
+            </div>
+          </div>
+          <div class="form-row full">
+            <div class="form-group">
+              <label class="form-label">Description <span class="optional">(optional)</span></label>
+              <textarea class="form-textarea">Comprehensive annual maintenance for heating and cooling systems, including spring AC tune-up and fall furnace inspection.</textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Financial Terms</div>
+          <div class="form-row third">
+            <div class="form-group">
+              <label class="form-label">Annual Price</label>
+              <input class="form-input" type="text" value="$349.00" style="border-color: var(--primary); border-width: 2px; color: var(--primary); font-weight: 600;" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Payment Frequency</label>
+              <input class="form-input" type="text" value="Annually" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tax Rate</label>
+              <input class="form-input" type="text" value="8.5%" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Equipment Covered</div>
+          <div class="equip-item">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;">
+              <div class="equip-icon">❄️</div>
+              <div>
+                <div class="equip-name">2-ton Carrier AC Unit</div>
+                <div class="equip-model">Model: 24ACC536A003</div>
+              </div>
+            </div>
+            <span class="equip-remove">Remove</span>
+          </div>
+          <div class="equip-item">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;">
+              <div class="equip-icon">🔥</div>
+              <div>
+                <div class="equip-name">Carrier 80% AFUE Gas Furnace</div>
+                <div class="equip-model">Model: 59SC5B060V17--14</div>
+              </div>
+            </div>
+            <span class="equip-remove">Remove</span>
+          </div>
+          <div class="add-equip">+ Add equipment</div>
+        </div>
+
+        <div class="form-section" style="margin-bottom:0;">
+          <div class="form-section-title">Plan Dates</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Start Date</label>
+              <input class="form-input" type="text" value="March 1, 2025" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">End Date</label>
+              <input class="form-input" type="text" value="February 28, 2026" />
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Effective Date -->
+      <div class="eff-card">
+        <div class="eff-title">When should this change take effect?</div>
+        <div class="eff-sub">This plan includes a price change from $299.00 → $349.00/year.</div>
+        <div class="radio-opt" onclick="selectRadio('r3-now', 'r3-next')">
+          <div class="radio-circle" id="r3-now"></div>
+          <div>
+            <div class="radio-label">Immediately</div>
+            <div class="radio-sub">Takes effect today. Pro-rating applied if mid-billing cycle.</div>
+          </div>
+        </div>
+        <div class="radio-opt selected" onclick="selectRadio('r3-next', 'r3-now')">
+          <div class="radio-circle" id="r3-next" style="border-color: var(--primary); border-width: 5px;"></div>
+          <div>
+            <div class="radio-label">At next billing cycle</div>
+            <div class="radio-sub">Takes effect March 1, 2026. No change to current billing period.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions" style="border-top: none; padding-top: 0;">
+        <button class="btn btn-primary" onclick="showScreen('notify')">Save Changes</button>
+        <button class="btn btn-ghost" onclick="showScreen('view')">Cancel</button>
+      </div>
+
+    </div><!-- /screen-edit-3 -->
+
+
+    <!-- ══════════════ NOTIFY: Option 3 only ══════════════ -->
+    <div class="screen" id="screen-notify">
+
+      <div class="page-back" onclick="showScreen('edit-3')">← Edit Plan</div>
+      <div class="page-hd">
+        <div>
+          <div class="page-title">Notify Sarah Johnson?</div>
+          <div class="page-subtitle">Plan updated — you can let Sarah know about the price change before it takes effect.</div>
+        </div>
+      </div>
+
+      <div class="change-summary">
+        <div class="change-summary-label">What changed</div>
+        <div class="change-row">
+          <span class="change-field">Price</span>
+          <span class="change-old">$299.00/year</span>
+          <span class="change-arrow">→</span>
+          <span class="change-new">$349.00/year</span>
+        </div>
+        <div class="change-row" style="margin-top:4px;">
+          <span class="change-field">Effective</span>
+          <span style="color:var(--muted); font-size:13.5px;">March 1, 2026 (next billing cycle)</span>
+        </div>
+      </div>
+
+      <div class="email-composer">
+        <div class="email-header">
+          <div class="email-field">
+            <span class="email-field-label">To</span>
+            <span class="email-field-value">Sarah Johnson &lt;sarah@example.com&gt;</span>
+          </div>
+          <div class="email-field">
+            <span class="email-field-label">Subject</span>
+            <input type="text" value="Update to Your Annual HVAC Maintenance Plan" style="border:none;outline:none;font-family:var(--font);font-size:13.5px;color:var(--text);background:transparent;width:100%;" />
+          </div>
+        </div>
+        <div class="email-body">
+          <textarea class="email-textarea">Hi Sarah,
+
+We wanted to give you a heads up about an upcoming change to your Annual HVAC Maintenance Plan.
+
+What's changing:
+  • Price: $299.00/year → $349.00/year
+  • Effective: March 1, 2026 (your next renewal date)
+
+Your plan will continue uninterrupted — no action is needed on your end. This change will simply reflect on your next billing.
+
+If you have any questions or concerns, please don't hesitate to reach out. We appreciate your continued trust in us.
+
+Thanks,
+Mike Sullivan
+Mike's HVAC Services</textarea>
+        </div>
+      </div>
+
+      <div class="notify-actions">
+        <button class="btn btn-primary" onclick="showScreen('success-notified')">Send Notification</button>
+        <span class="skip-text" onclick="showScreen('success')">Skip for now</span>
+      </div>
+
+    </div><!-- /screen-notify -->
+
+
+    <!-- ══════════════ SUCCESS (no notification) ══════════════ -->
+    <div class="screen" id="screen-success">
+
+      <div class="success-banner">
+        <span class="success-icon">✓</span>
+        <div>
+          <div class="success-title">Plan updated successfully</div>
+          <div class="success-sub" id="success-sub-text">Changes have been saved.</div>
+        </div>
+      </div>
+
+      <!-- Plan detail (updated state) -->
+      <div class="page-hd">
+        <div>
+          <div class="page-title-row">
+            <div class="page-title">Annual HVAC Maintenance Plan</div>
+            <span class="badge badge-active">● Active</span>
+          </div>
+          <div class="page-subtitle">Sarah Johnson · Account #C-4821 · Started March 1, 2025</div>
+        </div>
+        <button class="btn btn-primary" onclick="goEdit()">Edit Plan</button>
+      </div>
+
+      <div class="detail-two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">Plan Details</div>
+            <div class="info-grid" style="grid-template-columns: 1fr 1fr;">
+              <div class="info-item">
+                <div class="info-label">Annual Price</div>
+                <div class="info-value large" id="success-price">$299.00</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Payment</div>
+                <div class="info-value">Annually</div>
+              </div>
+              <div class="info-item" style="margin-top:12px;">
+                <div class="info-label">Visits / Year</div>
+                <div class="info-value">2 visits</div>
+              </div>
+              <div class="info-item" style="margin-top:12px;">
+                <div class="info-label">Tax Rate</div>
+                <div class="info-value">8.5%</div>
+              </div>
+            </div>
+            <div id="effective-date-note" style="display:none; margin-top:14px; padding:10px 14px; background:#fff8e1; border-radius:6px; font-size:12.5px; color:var(--warning); border: 1px solid rgba(191,134,0,0.2);">
+              📅 Price change to <strong>$349.00/year</strong> takes effect March 1, 2026
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Equipment Covered</div>
+            <div class="equip-item">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="equip-icon">❄️</div>
+                <div>
+                  <div class="equip-name">2-ton Carrier AC Unit</div>
+                  <div class="equip-model">Model: 24ACC536A003</div>
+                </div>
+              </div>
+            </div>
+            <div class="equip-item">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="equip-icon">🔥</div>
+                <div>
+                  <div class="equip-name">Carrier 80% AFUE Gas Furnace</div>
+                  <div class="equip-model">Model: 59SC5B060V17--14</div>
+                </div>
+              </div>
+            </div>
+            <div id="new-equip" style="display:none;">
+              <div class="equip-item">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="equip-icon">💧</div>
+                  <div>
+                    <div class="equip-name">Aprilaire 500 Whole-Home Humidifier</div>
+                    <div class="equip-model">Model: 500M</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">Customer</div>
+            <div class="info-item" style="margin-bottom:10px;"><div class="info-label">Name</div><div class="info-value primary">Sarah Johnson</div></div>
+            <div class="info-item" style="margin-bottom:10px;"><div class="info-label">Email</div><div class="info-value">sarah@example.com</div></div>
+            <div class="info-item"><div class="info-label">Phone</div><div class="info-value">(555) 234-5678</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Recent Activity</div>
+            <div class="activity-item" id="activity-edit">
+              <div class="activity-dot" style="background:var(--warning);"></div>
+              <div>
+                <div class="activity-text" id="activity-edit-text">Plan updated</div>
+                <div class="activity-date">Today</div>
+              </div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot" style="background:var(--success);"></div>
+              <div><div class="activity-text">Plan activated</div><div class="activity-date">March 1, 2025</div></div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot" style="background:var(--primary);"></div>
+              <div><div class="activity-text">Payment received — $299.00</div><div class="activity-date">March 1, 2025</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /screen-success -->
+
+
+    <!-- ══════════════ SUCCESS + NOTIFICATION SENT ══════════════ -->
+    <div class="screen" id="screen-success-notified">
+
+      <div class="success-banner">
+        <span class="success-icon">✓</span>
+        <div>
+          <div class="success-title">Plan updated successfully</div>
+          <div class="success-sub">Price updated to $349.00/year, effective March 1, 2026.</div>
+        </div>
+      </div>
+
+      <div class="notif-sent-banner">
+        ✉️ Notification sent to Sarah Johnson at sarah@example.com
+      </div>
+
+      <div class="page-hd">
+        <div>
+          <div class="page-title-row">
+            <div class="page-title">Annual HVAC Maintenance Plan</div>
+            <span class="badge badge-active">● Active</span>
+          </div>
+          <div class="page-subtitle">Sarah Johnson · Account #C-4821 · Started March 1, 2025</div>
+        </div>
+        <button class="btn btn-primary" onclick="goEdit()">Edit Plan</button>
+      </div>
+
+      <div class="detail-two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">Plan Details</div>
+            <div class="info-grid" style="grid-template-columns: 1fr 1fr;">
+              <div class="info-item"><div class="info-label">Annual Price</div><div class="info-value large">$299.00</div></div>
+              <div class="info-item"><div class="info-label">Payment</div><div class="info-value">Annually</div></div>
+              <div class="info-item" style="margin-top:12px;"><div class="info-label">Visits / Year</div><div class="info-value">2 visits</div></div>
+              <div class="info-item" style="margin-top:12px;"><div class="info-label">Tax Rate</div><div class="info-value">8.5%</div></div>
+            </div>
+            <div style="margin-top:14px; padding:10px 14px; background:#fff8e1; border-radius:6px; font-size:12.5px; color:var(--warning); border: 1px solid rgba(191,134,0,0.2);">
+              📅 Price change to <strong>$349.00/year</strong> takes effect March 1, 2026
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Equipment Covered</div>
+            <div class="equip-item"><div style="display:flex;align-items:center;gap:10px;"><div class="equip-icon">❄️</div><div><div class="equip-name">2-ton Carrier AC Unit</div><div class="equip-model">Model: 24ACC536A003</div></div></div></div>
+            <div class="equip-item"><div style="display:flex;align-items:center;gap:10px;"><div class="equip-icon">🔥</div><div><div class="equip-name">Carrier 80% AFUE Gas Furnace</div><div class="equip-model">Model: 59SC5B060V17--14</div></div></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">Customer</div>
+            <div class="info-item" style="margin-bottom:10px;"><div class="info-label">Name</div><div class="info-value primary">Sarah Johnson</div></div>
+            <div class="info-item" style="margin-bottom:10px;"><div class="info-label">Email</div><div class="info-value">sarah@example.com</div></div>
+            <div class="info-item"><div class="info-label">Phone</div><div class="info-value">(555) 234-5678</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Recent Activity</div>
+            <div class="activity-item">
+              <div class="activity-dot" style="background:var(--primary);"></div>
+              <div><div class="activity-text">Notification sent to customer</div><div class="activity-date">Today</div></div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot" style="background:var(--warning);"></div>
+              <div><div class="activity-text">Price updated: $299 → $349 (eff. Mar 1, 2026)</div><div class="activity-date">Today</div></div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot" style="background:var(--success);"></div>
+              <div><div class="activity-text">Plan activated</div><div class="activity-date">March 1, 2025</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /screen-success-notified -->
+
+  </div><!-- /content -->
+</div><!-- /app-shell -->
+
+<script>
+  let currentOption = 1;
+
+  function setOption(opt) {
+    currentOption = opt;
+    // Update tab styles
+    document.querySelectorAll('.opt-tab').forEach((t, i) => {
+      t.classList.toggle('active', i + 1 === opt);
+    });
+    showScreen('view');
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + id).classList.add('active');
+    document.querySelector('.app-shell').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function goEdit() {
+    showScreen('edit-' + currentOption);
+  }
+
+  function selectRadio(selectId, deselectId) {
+    const sel = document.getElementById(selectId);
+    const desel = document.getElementById(deselectId);
+    if (sel) { sel.style.borderColor = 'var(--primary)'; sel.style.borderWidth = '5px'; }
+    if (desel) { desel.style.borderColor = 'var(--border)'; desel.style.borderWidth = '1.5px'; }
+    // Toggle .selected on parent
+    if (sel) sel.closest('.radio-opt').classList.add('selected');
+    if (desel) desel.closest('.radio-opt').classList.remove('selected');
+  }
+
+  // Configure success screen based on current option
+  function showScreen(id) {
+    // Configure success screen content
+    if (id === 'success') {
+      const priceEl = document.getElementById('success-price');
+      const subEl = document.getElementById('success-sub-text');
+      const effNote = document.getElementById('effective-date-note');
+      const newEquip = document.getElementById('new-equip');
+      const actText = document.getElementById('activity-edit-text');
+
+      if (currentOption === 1) {
+        priceEl.textContent = '$299.00';
+        subEl.textContent = 'Equipment list updated — Aprilaire humidifier added.';
+        effNote.style.display = 'none';
+        newEquip.style.display = 'block';
+        actText.textContent = 'Equipment updated — Aprilaire 500 added';
+      } else {
+        priceEl.textContent = '$299.00';
+        subEl.textContent = 'Price updated to $349.00/year, effective March 1, 2026.';
+        effNote.style.display = 'block';
+        newEquip.style.display = 'none';
+        actText.textContent = 'Price updated: $299 → $349 (eff. Mar 1, 2026)';
+      }
+    }
+
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + id).classList.add('active');
+    document.querySelector('.app-shell').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+</body>
+</html>
